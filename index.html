@@ -5,31 +5,38 @@
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#14324a">
 <style>
-:root{color-scheme:light dark;--bg:#eef3f6;--card:#fff;--ink:#102333;--mut:#5a6d7c;--bar:#14324a;--acc:#ffb000}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1a24;--card:#172735;--ink:#e6eef4;--mut:#93a7b6}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
-header{position:sticky;top:0;z-index:2;background:var(--bar);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-h1{font-size:20px;margin:0 auto 0 0}
-input,select,button,.btn{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #8aa;background:var(--card);color:var(--ink)}
-.btn,.pri{background:var(--acc);color:#102333;border:0;font-weight:600;cursor:pointer}
-main{padding:16px;max-width:1200px;margin:auto}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
-.v{background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit}
-.v img,.ph{width:100%;aspect-ratio:16/9;object-fit:cover;background:#345;border-radius:8px;display:block}
-.v b{display:block;margin-top:6px;overflow-wrap:anywhere}small{color:var(--mut)}
-#player{display:none;margin-bottom:24px}video{width:100%;max-height:70vh;background:#000;border-radius:8px}
-#player h2{font-size:18px;margin:8px 0;overflow-wrap:anywhere}
+:root{color-scheme:light dark;--bg:#fff;--ink:#0f0f0f;--mut:#606060;--chip:#f2f2f2;--line:#e5e5e5}
+@media(prefers-color-scheme:dark){:root{--bg:#0f0f0f;--ink:#f1f1f1;--mut:#aaa;--chip:#272727;--line:#303030}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Roboto,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:3;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;gap:10px;align-items:center}
+.logo{display:flex;gap:6px;align-items:center;font-weight:700;font-size:18px;cursor:pointer}.logo img{width:28px;border-radius:8px}
+#q{flex:1;min-width:0;max-width:540px;margin:auto;padding:9px 16px;border-radius:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+button,.btn{font:inherit;border:0;border-radius:40px;padding:8px 14px;background:var(--chip);color:var(--ink);cursor:pointer}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 10px}#chips button{white-space:nowrap;border-radius:8px}
+#chips .on{background:var(--ink);color:var(--bg)}
+#parent{display:none;padding:0 12px 10px}.admin #parent{display:block}.admin .adm{display:inline-block}.adm{display:none}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px 12px;padding:0 12px 24px}
+.v{display:block;padding:0;background:none;border-radius:0;text-align:left;width:100%}
+.th{position:relative;display:block}.th img,.th .ph{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#888;border-radius:12px}
+.th i{position:absolute;right:6px;bottom:6px;background:#000c;color:#fff;font:600 12px system-ui;padding:1px 5px;border-radius:4px}
+.info{display:flex;gap:10px;margin-top:10px}.av{flex:none;width:36px;height:36px;border-radius:50%;background:#065fd4;color:#fff;display:grid;place-items:center;font-weight:700}
+.info b{display:block;font-weight:500;font-size:15px;overflow-wrap:anywhere}small{color:var(--mut)}
+#player{display:none}video{width:100%;max-height:72vh;background:#000;display:block}#player h2{font-size:18px;margin:10px 12px}#player div{padding:0 12px 12px}
+#msg{padding:0 12px}#space{padding:12px;display:none}.admin #space{display:block}
+.watch #chips{display:none}.watch #player{display:block}.watch #grid{grid-template-columns:1fr;padding-top:8px}
+@media(min-width:900px){.watch main{display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start;gap:12px;padding:0 12px}.watch video{border-radius:12px}
+.watch #grid{padding:0}.watch .v{display:grid;grid-template-columns:168px 1fr;gap:8px;align-items:start}.watch .info{margin:0}.watch .av{display:none}}
 </style></head><body>
-<header><h1>Tontonan Offline</h1>
-<input id="q" type="search" placeholder="Cari video" aria-label="Cari video">
-<select id="cat" aria-label="Kategori"></select>
-<label class="btn">Tambah video<input id="file" type="file" accept="video/*" multiple hidden></label></header>
-<main>
-<section id="player"><video id="vid" controls playsinline></video><h2 id="ttl"></h2>
-<button id="ren">Ubah judul/kategori</button> <button id="del">Hapus</button> <button id="close">Tutup</button></section>
-<p id="msg" role="status"></p><div id="grid"></div>
+<header><div class="logo" id="home"><img src="icon-192.png" alt="">Tontonan</div>
+<input id="q" type="search" placeholder="Telusuri" aria-label="Telusuri">
+<button id="lock">Orang tua</button></header>
+<div id="chips"></div>
+<div id="parent"><label class="btn">Tambah video<input id="file" type="file" accept="video/*" multiple hidden></label> <button id="pinbtn">Ganti PIN</button></div>
+<p id="msg" role="status"></p>
+<main><section id="player"><video id="vid" controls playsinline controlslist="nodownload"></video><h2 id="ttl"></h2>
+<div><button class="adm" id="ren">Ubah judul/kategori</button> <button class="adm" id="del">Hapus</button> <button id="close">Kembali</button></div></section>
+<div id="grid"></div></main>
 <p><small id="space"></small></p>
-</main>
 <script>
 const $=id=>document.getElementById(id);
 let db,list=[],cur=null,url=null;
@@ -43,7 +50,7 @@ const save=(meta,file)=>new Promise((ok,no)=>{
 });
 function thumb(f){return new Promise(ok=>{
   const v=document.createElement('video'),u=URL.createObjectURL(f);
-  const done=x=>{clearTimeout(to);URL.revokeObjectURL(u);ok(x)};
+  const done=x=>{clearTimeout(to);const d=v.duration||0;URL.revokeObjectURL(u);ok({thumb:x,dur:d})};
   const to=setTimeout(()=>done(''),6000);
   v.muted=true;v.playsInline=true;v.preload='auto';
   v.onloadedmetadata=()=>v.currentTime=Math.min(2,v.duration/3);
@@ -52,38 +59,45 @@ function thumb(f){return new Promise(ok=>{
   v.onerror=()=>done('');v.src=u;
 })}
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+let chip='';
+const waktu=s=>Number.isFinite(s)&&s?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'';
 function render(){
-  const cats=[...new Set(list.map(m=>m.cat))].sort(),sel=$('cat').value;
-  $('cat').replaceChildren(new Option('Semua kategori',''),...cats.map(c=>new Option(c,c)));
-  $('cat').value=cats.includes(sel)?sel:'';
+  const cats=[...new Set(list.map(m=>m.cat))].sort();
+  if(!cats.includes(chip))chip='';
+  $('chips').replaceChildren(...['',...cats].map(c=>{const b=document.createElement('button');b.textContent=c||'Semua';if(c===chip)b.className='on';b.onclick=()=>{chip=c;render()};return b}));
   const q=$('q').value.toLowerCase();
-  const shown=list.filter(m=>m.title.toLowerCase().includes(q)&&(!$('cat').value||m.cat===$('cat').value));
+  const shown=list.filter(m=>m!==cur&&m.title.toLowerCase().includes(q)&&(cur||!chip||m.cat===chip));
+  if(cur)shown.sort((a,b)=>(b.cat===cur.cat)-(a.cat===cur.cat));
   $('grid').replaceChildren(...shown.map(m=>{
     const b=document.createElement('button');b.className='v';
-    if(m.thumb){const i=document.createElement('img');i.src=m.thumb;i.alt='';b.append(i)}else el('div','',b).className='ph';
-    el('b',m.title,b);el('small',m.cat+', '+(m.size/1048576).toFixed(1)+' MB',b);
+    const th=el('span','',b);th.className='th';
+    if(m.thumb){const i=document.createElement('img');i.src=m.thumb;i.alt='';th.append(i)}else el('span','',th).className='ph';
+    if(waktu(m.dur))el('i',waktu(m.dur),th);
+    const info=el('span','',b);info.className='info';
+    el('span',m.cat[0].toUpperCase(),info).className='av';
+    const t=el('span','',info);el('b',m.title,t);el('small',m.cat,t);
     b.onclick=()=>play(m);return b;
   }));
-  $('msg').textContent=shown.length?'':list.length?'Tidak ada video yang cocok.':'Belum ada video. Ketuk "Tambah video" untuk memulai.';
-  navigator.storage?.estimate?.().then(e=>$('space').textContent=`Terpakai ${(e.usage/1048576).toFixed(0)} MB dari sekitar ${(e.quota/1048576).toFixed(0)} MB`);
+  $('msg').textContent=list.length?(shown.length||cur?'':'Tidak ada video.'):'Belum ada video. Ketuk "Orang tua" untuk menambahkan.';
+  navigator.storage?.estimate?.().then(e=>$('space').textContent=`Terpakai ${(e.usage/1048576).toFixed(0)} MB`);
 }
 async function play(m){
   const f=await req(store('file').get(m.id));
   if(url)URL.revokeObjectURL(url);
   cur=m;url=URL.createObjectURL(f);$('vid').src=url;$('ttl').textContent=m.title;
-  $('player').style.display='block';scrollTo(0,0);$('vid').play().catch(()=>{});
+  document.body.classList.add('watch');render();scrollTo(0,0);$('vid').play().catch(()=>{});
 }
-function close(){$('vid').pause();$('vid').removeAttribute('src');$('vid').load();$('player').style.display='none';cur=null}
+function close(){$('vid').pause();$('vid').removeAttribute('src');$('vid').load();document.body.classList.remove('watch');cur=null;render()}
 $('close').onclick=close;
 $('vid').onended=()=>{const s=list.filter(m=>m.cat===cur.cat),n=s[s.indexOf(cur)+1];if(n)play(n)};
 $('file').onchange=async e=>{
-  const files=[...e.target.files];if(!files.length)return;
+  pilih=false;const files=[...e.target.files];if(!files.length)return;
   const cat=(prompt('Kategori untuk video ini:','Umum')||'Umum').trim()||'Umum';
   navigator.storage?.persist?.();
   let gagal=0;
   for(const [i,f] of files.entries()){
     $('msg').textContent=`Menyimpan ${i+1} dari ${files.length}...`;
-    const m={id:Date.now()+'-'+i,title:f.name.replace(/\.[^.]+$/,''),cat,size:f.size,thumb:await thumb(f)};
+    const m={id:Date.now()+'-'+i,title:f.name.replace(/\.[^.]+$/,''),cat,size:f.size,...await thumb(f)};
     try{await save(m,f);list.push(m)}catch{gagal++}
   }
   e.target.value='';render();
@@ -99,9 +113,23 @@ $('del').onclick=async()=>{
   if(!confirm('Hapus "'+cur.title+'" dari aplikasi?'))return;
   const id=cur.id,t=db.transaction(['meta','file'],'readwrite');
   t.objectStore('meta').delete(id);t.objectStore('file').delete(id);
-  t.oncomplete=()=>{list=list.filter(m=>m.id!==id);close();render()};
+  t.oncomplete=()=>{list=list.filter(m=>m.id!==id);close()};
 };
-$('q').oninput=$('cat').onchange=render;
+$('q').oninput=render;
+$('home').onclick=()=>{$('q').value='';chip='';close()};
+const baru=()=>{const p=prompt('Buat PIN orang tua (minimal 4 angka):');if(p===null)return false;
+  if(!/^\d{4,}$/.test(p)){alert('PIN minimal 4 angka.');return false}localStorage.setItem('pin',p);return true};
+const kunci=on=>{document.body.classList.toggle('admin',on);$('lock').textContent=on?'Kunci':'Orang tua'};
+$('lock').onclick=()=>{
+  if(document.body.classList.contains('admin'))return kunci(false);
+  const pin=localStorage.getItem('pin');
+  if(!pin){if(baru())kunci(true);return}
+  const p=prompt('Masukkan PIN:');if(p===pin)kunci(true);else if(p!==null)alert('PIN salah.');
+};
+$('pinbtn').onclick=baru;
+// kunci otomatis saat aplikasi ditinggalkan (kecuali saat memilih file)
+let pilih=false;$('file').onclick=()=>pilih=true;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!pilih)kunci(false);if(!document.hidden)pilih=false});
 const o=indexedDB.open('tontonan',1);
 o.onupgradeneeded=()=>{o.result.createObjectStore('meta',{keyPath:'id'});o.result.createObjectStore('file')};
 req(o).then(async d=>{db=d;list=await req(store('meta').getAll());render()})
