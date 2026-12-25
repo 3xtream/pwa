@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tontonan Offline</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#14324a">
+<style>
+:root{color-scheme:light dark;--bg:#eef3f6;--card:#fff;--ink:#102333;--mut:#5a6d7c;--bar:#14324a;--acc:#ffb000}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a24;--card:#172735;--ink:#e6eef4;--mut:#93a7b6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--bar);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+h1{font-size:20px;margin:0 auto 0 0}
+input,select,button,.btn{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #8aa;background:var(--card);color:var(--ink)}
+.btn,.pri{background:var(--acc);color:#102333;border:0;font-weight:600;cursor:pointer}
+main{padding:16px;max-width:1200px;margin:auto}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.v{background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit}
+.v img,.ph{width:100%;aspect-ratio:16/9;object-fit:cover;background:#345;border-radius:8px;display:block}
+.v b{display:block;margin-top:6px;overflow-wrap:anywhere}small{color:var(--mut)}
+#player{display:none;margin-bottom:24px}video{width:100%;max-height:70vh;background:#000;border-radius:8px}
+#player h2{font-size:18px;margin:8px 0;overflow-wrap:anywhere}
+</style></head><body>
+<header><h1>Tontonan Offline</h1>
+<input id="q" type="search" placeholder="Cari video" aria-label="Cari video">
+<select id="cat" aria-label="Kategori"></select>
+<label class="btn">Tambah video<input id="file" type="file" accept="video/*" multiple hidden></label></header>
+<main>
+<section id="player"><video id="vid" controls playsinline></video><h2 id="ttl"></h2>
+<button id="ren">Ubah judul/kategori</button> <button id="del">Hapus</button> <button id="close">Tutup</button></section>
+<p id="msg" role="status"></p><div id="grid"></div>
+<p><small id="space"></small></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let db,list=[],cur=null,url=null;
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const store=(n,m='readonly')=>db.transaction(n,m).objectStore(n);
+// meta (judul, thumbnail) dipisah dari file video supaya daftar cepat dimuat
+const save=(meta,file)=>new Promise((ok,no)=>{
+  const t=db.transaction(['meta','file'],'readwrite');
+  t.objectStore('meta').put(meta); if(file)t.objectStore('file').put(file,meta.id);
+  t.oncomplete=ok; t.onabort=()=>no(t.error);
+});
+function thumb(f){return new Promise(ok=>{
+  const v=document.createElement('video'),u=URL.createObjectURL(f);
+  const done=x=>{clearTimeout(to);URL.revokeObjectURL(u);ok(x)};
+  const to=setTimeout(()=>done(''),6000);
+  v.muted=true;v.playsInline=true;v.preload='auto';
+  v.onloadedmetadata=()=>v.currentTime=Math.min(2,v.duration/3);
+  v.onseeked=()=>{const c=document.createElement('canvas');c.width=480;c.height=270;
+    c.getContext('2d').drawImage(v,0,0,480,270);done(c.toDataURL('image/jpeg',.7))};
+  v.onerror=()=>done('');v.src=u;
+})}
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function render(){
+  const cats=[...new Set(list.map(m=>m.cat))].sort(),sel=$('cat').value;
+  $('cat').replaceChildren(new Option('Semua kategori',''),...cats.map(c=>new Option(c,c)));
+  $('cat').value=cats.includes(sel)?sel:'';
+  const q=$('q').value.toLowerCase();
+  const shown=list.filter(m=>m.title.toLowerCase().includes(q)&&(!$('cat').value||m.cat===$('cat').value));
+  $('grid').replaceChildren(...shown.map(m=>{
+    const b=document.createElement('button');b.className='v';
+    if(m.thumb){const i=document.createElement('img');i.src=m.thumb;i.alt='';b.append(i)}else el('div','',b).className='ph';
+    el('b',m.title,b);el('small',m.cat+', '+(m.size/1048576).toFixed(1)+' MB',b);
+    b.onclick=()=>play(m);return b;
+  }));
+  $('msg').textContent=shown.length?'':list.length?'Tidak ada video yang cocok.':'Belum ada video. Ketuk "Tambah video" untuk memulai.';
+  navigator.storage?.estimate?.().then(e=>$('space').textContent=`Terpakai ${(e.usage/1048576).toFixed(0)} MB dari sekitar ${(e.quota/1048576).toFixed(0)} MB`);
+}
+async function play(m){
+  const f=await req(store('file').get(m.id));
+  if(url)URL.revokeObjectURL(url);
+  cur=m;url=URL.createObjectURL(f);$('vid').src=url;$('ttl').textContent=m.title;
+  $('player').style.display='block';scrollTo(0,0);$('vid').play().catch(()=>{});
+}
+function close(){$('vid').pause();$('vid').removeAttribute('src');$('vid').load();$('player').style.display='none';cur=null}
+$('close').onclick=close;
+$('vid').onended=()=>{const s=list.filter(m=>m.cat===cur.cat),n=s[s.indexOf(cur)+1];if(n)play(n)};
+$('file').onchange=async e=>{
+  const files=[...e.target.files];if(!files.length)return;
+  const cat=(prompt('Kategori untuk video ini:','Umum')||'Umum').trim()||'Umum';
+  navigator.storage?.persist?.();
+  let gagal=0;
+  for(const [i,f] of files.entries()){
+    $('msg').textContent=`Menyimpan ${i+1} dari ${files.length}...`;
+    const m={id:Date.now()+'-'+i,title:f.name.replace(/\.[^.]+$/,''),cat,size:f.size,thumb:await thumb(f)};
+    try{await save(m,f);list.push(m)}catch{gagal++}
+  }
+  e.target.value='';render();
+  if(gagal)alert(gagal+' video gagal disimpan. Kemungkinan ruang penyimpanan penuh.');
+};
+$('ren').onclick=async()=>{
+  const t=prompt('Judul:',cur.title);if(t===null)return;
+  const c=prompt('Kategori:',cur.cat);if(c===null)return;
+  cur.title=t.trim()||cur.title;cur.cat=c.trim()||cur.cat;
+  await save(cur);$('ttl').textContent=cur.title;render();
+};
+$('del').onclick=async()=>{
+  if(!confirm('Hapus "'+cur.title+'" dari aplikasi?'))return;
+  const id=cur.id,t=db.transaction(['meta','file'],'readwrite');
+  t.objectStore('meta').delete(id);t.objectStore('file').delete(id);
+  t.oncomplete=()=>{list=list.filter(m=>m.id!==id);close();render()};
+};
+$('q').oninput=$('cat').onchange=render;
+const o=indexedDB.open('tontonan',1);
+o.onupgradeneeded=()=>{o.result.createObjectStore('meta',{keyPath:'id'});o.result.createObjectStore('file')};
+req(o).then(async d=>{db=d;list=await req(store('meta').getAll());render()})
+  .catch(()=>$('msg').textContent='Penyimpanan tidak bisa dibuka. Jangan gunakan mode penyamaran.');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
