@@ -26,12 +26,13 @@ button,.btn{font:inherit;border:0;border-radius:40px;padding:8px 14px;background
 .watch #chips{display:none}.watch #player{display:block}.watch #grid{grid-template-columns:1fr;padding-top:8px}
 @media(min-width:900px){.watch main{display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start;gap:12px;padding:0 12px}.watch video{border-radius:12px}
 .watch #grid{padding:0}.watch .v{display:grid;grid-template-columns:168px 1fr;gap:8px;align-items:start}.watch .info{margin:0}.watch .av{display:none}}
+.v.sel .th{outline:4px solid #065fd4;border-radius:12px}.v.sel .th:after{content:"\2713";position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:50%;background:#065fd4;color:#fff;display:grid;place-items:center}
 </style></head><body>
 <header><div class="logo" id="home"><img src="icon-192.png" alt="">Tontonan</div>
 <input id="q" type="search" placeholder="Telusuri" aria-label="Telusuri">
 <button id="lock">Orang tua</button></header>
 <div id="chips"></div>
-<div id="parent"><label class="btn">Tambah video<input id="file" type="file" accept="video/*" multiple hidden></label> <button id="pinbtn">Ganti PIN</button></div>
+<div id="parent"><label class="btn">Tambah video<input id="file" type="file" accept="video/*" multiple hidden></label> <button id="mode">Pilih video</button> <span id="bulk" hidden><button id="all">Pilih semua</button> <button id="delsel">Hapus terpilih</button></span> <button id="pinbtn">Ganti PIN</button></div>
 <p id="msg" role="status"></p>
 <main><section id="player"><video id="vid" controls playsinline controlslist="nodownload"></video><h2 id="ttl"></h2>
 <div><button class="adm" id="ren">Ubah judul/kategori</button> <button class="adm" id="del">Hapus</button> <button id="close">Kembali</button></div></section>
@@ -59,7 +60,7 @@ function thumb(f){return new Promise(ok=>{
   v.onerror=()=>done('');v.src=u;
 })}
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
-let chip='';
+let chip='',memilih=false,tampil=[];const sel=new Set();
 const waktu=s=>Number.isFinite(s)&&s?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'';
 function render(){
   const cats=[...new Set(list.map(m=>m.cat))].sort();
@@ -67,18 +68,20 @@ function render(){
   $('chips').replaceChildren(...['',...cats].map(c=>{const b=document.createElement('button');b.textContent=c||'Semua';if(c===chip)b.className='on';b.onclick=()=>{chip=c;render()};return b}));
   const q=$('q').value.toLowerCase();
   const shown=list.filter(m=>m!==cur&&m.title.toLowerCase().includes(q)&&(cur||!chip||m.cat===chip));
+  tampil=shown;
   if(cur)shown.sort((a,b)=>(b.cat===cur.cat)-(a.cat===cur.cat));
   $('grid').replaceChildren(...shown.map(m=>{
-    const b=document.createElement('button');b.className='v';
+    const b=document.createElement('button');b.className=sel.has(m.id)?'v sel':'v';if(memilih)b.setAttribute('aria-pressed',sel.has(m.id));
     const th=el('span','',b);th.className='th';
     if(m.thumb){const i=document.createElement('img');i.src=m.thumb;i.alt='';th.append(i)}else el('span','',th).className='ph';
     if(waktu(m.dur))el('i',waktu(m.dur),th);
     const info=el('span','',b);info.className='info';
     el('span',m.cat[0].toUpperCase(),info).className='av';
     const t=el('span','',info);el('b',m.title,t);el('small',m.cat,t);
-    b.onclick=()=>play(m);return b;
+    b.onclick=()=>{if(!memilih)return play(m);sel.has(m.id)?sel.delete(m.id):sel.add(m.id);render()};return b;
   }));
   $('msg').textContent=list.length?(shown.length||cur?'':'Tidak ada video.'):'Belum ada video. Ketuk "Orang tua" untuk menambahkan.';
+  $('delsel').textContent=`Hapus terpilih (${sel.size})`;$('delsel').disabled=!sel.size;
   navigator.storage?.estimate?.().then(e=>$('space').textContent=`Terpakai ${(e.usage/1048576).toFixed(0)} MB`);
 }
 async function play(m){
@@ -119,7 +122,16 @@ $('q').oninput=render;
 $('home').onclick=()=>{$('q').value='';chip='';close()};
 const baru=()=>{const p=prompt('Buat PIN orang tua (minimal 4 angka):');if(p===null)return false;
   if(!/^\d{4,}$/.test(p)){alert('PIN minimal 4 angka.');return false}localStorage.setItem('pin',p);return true};
-const kunci=on=>{document.body.classList.toggle('admin',on);$('lock').textContent=on?'Kunci':'Orang tua'};
+const pilihMode=on=>{memilih=on;sel.clear();$('bulk').hidden=!on;$('mode').textContent=on?'Batal':'Pilih video';on&&cur?close():render()};
+$('mode').onclick=()=>pilihMode(!memilih);
+$('all').onclick=()=>{tampil.forEach(m=>sel.add(m.id));render()};
+$('delsel').onclick=()=>{
+  if(!confirm(`Hapus ${sel.size} video dari aplikasi?`))return;
+  const t=db.transaction(['meta','file'],'readwrite');
+  sel.forEach(id=>{t.objectStore('meta').delete(id);t.objectStore('file').delete(id)});
+  t.oncomplete=()=>{list=list.filter(m=>!sel.has(m.id));pilihMode(false)};
+};
+const kunci=on=>{if(!on&&memilih)pilihMode(false);document.body.classList.toggle('admin',on);$('lock').textContent=on?'Kunci':'Orang tua'};
 $('lock').onclick=()=>{
   if(document.body.classList.contains('admin'))return kunci(false);
   const pin=localStorage.getItem('pin');
