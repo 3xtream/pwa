@@ -1,43 +1,445 @@
 <!doctype html>
-<html lang="id"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tontonan Offline</title>
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#14324a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0f0f0f">
 <style>
-:root{color-scheme:light dark;--bg:#fff;--ink:#0f0f0f;--mut:#606060;--chip:#f2f2f2;--line:#e5e5e5}
-@media(prefers-color-scheme:dark){:root{--bg:#0f0f0f;--ink:#f1f1f1;--mut:#aaa;--chip:#272727;--line:#303030}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Roboto,system-ui,sans-serif}
-header{position:sticky;top:0;z-index:3;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;gap:10px;align-items:center}
-.logo{display:flex;gap:6px;align-items:center;font-weight:700;font-size:18px;cursor:pointer}.logo img{width:28px;border-radius:8px}
-#q{flex:1;min-width:0;max-width:540px;margin:auto;padding:9px 16px;border-radius:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
-button,.btn{font:inherit;border:0;border-radius:40px;padding:8px 14px;background:var(--chip);color:var(--ink);cursor:pointer}
-#chips{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 10px}#chips button{white-space:nowrap;border-radius:8px}
+:root{
+  color-scheme:light dark;
+  --bg:#ffffff;
+  --bg-elevated:#f8f8f8;
+  --ink:#0f0f0f;
+  --mut:#606060;
+  --chip:#f2f2f2;
+  --chip-hover:#e5e5e5;
+  --line:#e5e5e5;
+  --search-bg:#ffffff;
+  --search-btn:#f8f8f8;
+  --yt-red:#ff0000;
+  --accent:#065fd4;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0f0f0f;
+    --bg-elevated:#212121;
+    --ink:#f1f1f1;
+    --mut:#aaaaaa;
+    --chip:#272727;
+    --chip-hover:#3f3f3f;
+    --line:#303030;
+    --search-bg:#121212;
+    --search-btn:#222222;
+    --accent:#3ea6ff;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:14px/1.4 "Roboto",system-ui,-apple-system,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+button,.btn{
+  font:inherit;
+  border:0;
+  border-radius:18px;
+  padding:0 16px;
+  height:36px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  background:var(--chip);
+  color:var(--ink);
+  font-weight:500;
+  cursor:pointer;
+  transition:background .15s;
+}
+button:hover,.btn:hover{background:var(--chip-hover)}
+button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Header */
+header{
+  position:sticky;
+  top:0;
+  z-index:10;
+  height:56px;
+  background:var(--bg);
+  padding:env(safe-area-inset-top) 16px 0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+}
+.h-left{display:flex;align-items:center;gap:12px;flex:none}
+.logo{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-weight:700;
+  font-size:19px;
+  letter-spacing:-.5px;
+  cursor:pointer;
+  user-select:none;
+}
+.logo-icon{
+  width:28px;
+  height:20px;
+  background:var(--yt-red);
+  border-radius:5px;
+  display:grid;
+  place-items:center;
+}
+.logo-icon:after{
+  content:"";
+  border-style:solid;
+  border-width:4.5px 0 4.5px 8px;
+  border-color:transparent transparent transparent #fff;
+  margin-left:1px;
+}
+.search-wrap{
+  flex:1;
+  max-width:600px;
+  display:flex;
+  align-items:center;
+  height:40px;
+  border:1px solid var(--line);
+  border-radius:40px;
+  overflow:hidden;
+  background:var(--search-bg);
+}
+#q{
+  flex:1;
+  min-width:0;
+  height:100%;
+  border:0;
+  outline:0;
+  padding:0 16px;
+  background:transparent;
+  color:var(--ink);
+  font:15px system-ui,sans-serif;
+}
+.search-btn{
+  width:52px;
+  height:100%;
+  border-radius:0;
+  border-left:1px solid var(--line);
+  background:var(--search-btn);
+  padding:0;
+  flex:none;
+}
+.search-btn svg{width:20px;height:20px;fill:var(--ink)}
+.h-right{display:flex;align-items:center;gap:8px;flex:none}
+#lock{
+  background:transparent;
+  border:1px solid var(--line);
+  color:var(--accent);
+  height:34px;
+  padding:0 12px;
+  font-size:13px;
+}
+#lock:hover{background:rgba(62,166,255,.12)}
+.admin #lock{background:var(--ink);color:var(--bg);border-color:transparent}
+
+/* Layout Shell */
+.shell{display:flex;min-height:calc(100vh - 56px)}
+aside{
+  display:none;
+  width:72px;
+  flex:none;
+  padding:4px 4px;
+  flex-direction:column;
+  gap:2px;
+  position:sticky;
+  top:56px;
+  height:calc(100vh - 56px);
+}
+.nav-item{
+  background:transparent;
+  flex-direction:column;
+  height:auto;
+  padding:14px 4px;
+  border-radius:10px;
+  font-size:10px;
+  font-weight:400;
+  gap:6px;
+  color:var(--ink);
+}
+.nav-item svg{width:22px;height:22px;fill:currentColor}
+.content{flex:1;min-width:0}
+
+/* Chips */
+#chips{
+  position:sticky;
+  top:56px;
+  z-index:5;
+  background:var(--bg);
+  display:flex;
+  gap:12px;
+  overflow-x:auto;
+  padding:10px 16px;
+  scrollbar-width:none;
+}
+#chips::-webkit-scrollbar{display:none}
+#chips button{
+  white-space:nowrap;
+  border-radius:8px;
+  height:32px;
+  padding:0 12px;
+  font-size:14px;
+  flex:none;
+}
 #chips .on{background:var(--ink);color:var(--bg)}
-#parent{display:none;padding:0 12px 10px}.admin #parent{display:block}.admin .adm{display:inline-block}.adm{display:none}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px 12px;padding:0 12px 24px}
-.v{display:block;padding:0;background:none;border-radius:0;text-align:left;width:100%}
-.th{position:relative;display:block}.th img,.th .ph{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#888;border-radius:12px}
-.th i{position:absolute;right:6px;bottom:6px;background:#000c;color:#fff;font:600 12px system-ui;padding:1px 5px;border-radius:4px}
-.info{display:flex;gap:10px;margin-top:10px}.av{flex:none;width:36px;height:36px;border-radius:50%;background:#065fd4;color:#fff;display:grid;place-items:center;font-weight:700}
-.info b{display:block;font-weight:500;font-size:15px;overflow-wrap:anywhere}small{color:var(--mut)}
-#player{display:none}video{width:100%;max-height:72vh;background:#000;display:block}#player h2{font-size:18px;margin:10px 12px}#player div{padding:0 12px 12px}
-#msg{padding:0 12px}#space{padding:12px;display:none}.admin #space{display:block}
-.watch #chips{display:none}.watch #player{display:block}.watch #grid{grid-template-columns:1fr;padding-top:8px}
-@media(min-width:900px){.watch main{display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start;gap:12px;padding:0 12px}.watch video{border-radius:12px}
-.watch #grid{padding:0}.watch .v{display:grid;grid-template-columns:168px 1fr;gap:8px;align-items:start}.watch .info{margin:0}.watch .av{display:none}}
-.v.sel .th{outline:4px solid #065fd4;border-radius:12px}.v.sel .th:after{content:"\2713";position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:50%;background:#065fd4;color:#fff;display:grid;place-items:center}
-</style></head><body>
-<header><div class="logo" id="home"><img src="icon-192.png" alt="">Tontonan</div>
-<input id="q" type="search" placeholder="Telusuri" aria-label="Telusuri">
-<button id="lock">Orang tua</button></header>
-<div id="chips"></div>
-<div id="parent"><label class="btn">Tambah video<input id="file" type="file" accept="video/*" multiple hidden></label> <button id="mode">Pilih video</button> <span id="bulk" hidden><button id="all">Pilih semua</button> <button id="delsel">Hapus terpilih</button></span> <button id="pinbtn">Ganti PIN</button></div>
-<p id="msg" role="status"></p>
-<main><section id="player"><video id="vid" controls playsinline controlslist="nodownload"></video><h2 id="ttl"></h2>
-<div><button class="adm" id="ren">Ubah judul/kategori</button> <button class="adm" id="del">Hapus</button> <button id="close">Kembali</button></div></section>
-<div id="grid"></div></main>
-<p><small id="space"></small></p>
+
+/* Admin Panel */
+#parent{
+  display:none;
+  padding:8px 16px 12px;
+  gap:8px;
+  flex-wrap:wrap;
+  align-items:center;
+  border-bottom:1px solid var(--line);
+  margin-bottom:12px;
+}
+.admin #parent{display:flex}
+.admin .adm{display:inline-flex}
+.adm{display:none}
+#bulk{display:inline-flex;gap:8px}
+#bulk[hidden]{display:none}
+#space{padding:0 16px 24px;display:none;color:var(--mut)}
+.admin #space{display:block}
+#msg{padding:0 16px;color:var(--mut);margin:8px 0}
+#msg:empty{display:none}
+
+/* Video Grid */
+#grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(290px,1fr));
+  gap:32px 16px;
+  padding:8px 16px 32px;
+}
+.v{
+  display:block;
+  padding:0;
+  background:none !important;
+  border-radius:0;
+  text-align:left;
+  width:100%;
+  height:auto;
+  font-weight:400;
+}
+.th{position:relative;display:block;overflow:hidden;border-radius:12px;background:#000}
+.th img,.th .ph{
+  display:block;
+  width:100%;
+  aspect-ratio:16/9;
+  object-fit:cover;
+  background:#222;
+}
+.th i{
+  position:absolute;
+  right:6px;
+  bottom:6px;
+  background:rgba(0,0,0,.8);
+  color:#fff;
+  font:600 12px/1.2 system-ui,sans-serif;
+  font-style:normal;
+  padding:2px 5px;
+  border-radius:4px;
+}
+.info{display:flex;gap:12px;margin-top:12px;align-items:flex-start}
+.av{
+  flex:none;
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#065fd4,#3ea6ff);
+  color:#fff;
+  display:grid;
+  place-items:center;
+  font-weight:700;
+  font-size:15px;
+}
+.meta-txt{min-width:0;flex:1}
+.info b{
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  font-weight:500;
+  font-size:15px;
+  line-height:1.35;
+  color:var(--ink);
+  margin-bottom:4px;
+}
+.info small{color:var(--mut);font-size:13px;display:block}
+
+/* Selection Mode */
+.v.sel .th{outline:3px solid var(--accent);outline-offset:2px}
+.v.sel .th:after{
+  content:"\2713";
+  position:absolute;
+  left:8px;
+  top:8px;
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  background:var(--accent);
+  color:#fff;
+  font-weight:700;
+  display:grid;
+  place-items:center;
+}
+
+/* Watch Page */
+#player{display:none}
+.watch aside{display:none !important}
+.watch #chips{display:none}
+.watch #player{display:block}
+video{
+  width:100%;
+  max-height:72vh;
+  background:#000;
+  display:block;
+}
+#player h2{
+  font-size:19px;
+  font-weight:700;
+  line-height:1.35;
+  margin:12px 16px 8px;
+}
+.watch-actions{
+  padding:0 16px 14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:8px;
+}
+.watch-ch{display:flex;align-items:center;gap:10px}
+.watch-btns{display:flex;gap:8px;flex-wrap:wrap}
+.watch #grid{
+  grid-template-columns:1fr;
+  gap:12px;
+  padding:8px 16px 32px;
+}
+.watch .v{
+  display:grid;
+  grid-template-columns:168px 1fr;
+  gap:8px;
+  align-items:start;
+}
+.watch .th{border-radius:8px}
+.watch .info{margin-top:0}
+.watch .av{display:none}
+.watch .info b{font-size:14px}
+.watch .info small{font-size:12px}
+
+/* Responsive */
+@media(min-width:768px){
+  aside{display:flex}
+}
+@media(min-width:1024px){
+  .watch main{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 402px;
+    align-items:start;
+    gap:24px;
+    padding:16px 24px 32px;
+    max-width:1680px;
+    margin:0 auto;
+  }
+  .watch video{border-radius:12px}
+  .watch #player h2{margin:12px 0 8px}
+  .watch .watch-actions{padding:0 0 14px}
+  .watch #grid{padding:0}
+}
+@media(max-width:520px){
+  header{gap:8px;padding:env(safe-area-inset-top) 10px 0}
+  .logo span{display:none}
+  .search-wrap{height:36px}
+  .search-btn{width:42px}
+  #grid{padding:4px 0 24px;gap:24px}
+  .th{border-radius:0}
+  .info{padding:0 12px}
+  .watch #grid{padding:8px 12px 24px}
+  .watch .v{grid-template-columns:148px 1fr}
+  .watch .info{padding:0}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-left">
+    <div class="logo" id="home" title="Beranda">
+      <div class="logo-icon"></div>
+      <span>Tontonan</span>
+    </div>
+  </div>
+  <div class="search-wrap">
+    <input id="q" type="search" placeholder="Telusuri" aria-label="Telusuri">
+    <button class="search-btn" type="button" aria-label="Cari" onclick="document.getElementById('q').focus()">
+      <svg viewBox="0 0 24 24"><path d="M20.87,20.17l-5.59-5.59C16.35,13.35,17,11.75,17,10c0-3.87-3.13-7-7-7s-7,3.13-7,7s3.13,7,7,7c1.75,0,3.35-0.65,4.58-1.71l5.59,5.59L20.87,20.17z M10,16c-3.31,0-6-2.69-6-6s2.69-6,6-6s6,2.69,6,6S13.31,16,10,16z"/></svg>
+    </button>
+  </div>
+  <div class="h-right">
+    <button id="lock">Orang tua</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside>
+    <button class="nav-item" type="button" onclick="document.getElementById('home').click()">
+      <svg viewBox="0 0 24 24"><path d="M12,4.44l7,6.09V20h-4v-6H9v6H5v-9.47L12,4.44 M12,3.1L4,10.05V21h6v-6h4v6h6V10.05L12,3.1z"/></svg>
+      <span>Beranda</span>
+    </button>
+  </aside>
+
+  <div class="content">
+    <div id="chips"></div>
+    <div id="parent">
+      <label class="btn">+ Tambah video<input id="file" type="file" accept="video/*" multiple hidden></label>
+      <button id="mode">Pilih video</button>
+      <span id="bulk" hidden>
+        <button id="all">Pilih semua</button>
+        <button id="delsel">Hapus terpilih</button>
+      </span>
+      <button id="pinbtn">Ganti PIN</button>
+    </div>
+    <p id="msg" role="status"></p>
+    <main>
+      <section id="player">
+        <video id="vid" controls playsinline controlslist="nodownload"></video>
+        <h2 id="ttl"></h2>
+        <div class="watch-actions">
+          <div class="watch-ch">
+            <span class="av" id="pav">U</span>
+            <div>
+              <b id="pcat" style="display:block;font-size:15px">Umum</b>
+              <small style="color:var(--mut)">Koleksi Offline</small>
+            </div>
+          </div>
+          <div class="watch-btns">
+            <button class="adm" id="ren">Ubah judul/kategori</button>
+            <button class="adm" id="del">Hapus</button>
+            <button id="close">Kembali</button>
+          </div>
+        </div>
+      </section>
+      <div id="grid"></div>
+    </main>
+    <p><small id="space"></small></p>
+  </div>
+</div>
+
 <script>
 const $=id=>document.getElementById(id);
 let db,list=[],cur=null,url=null;
@@ -77,7 +479,7 @@ function render(){
     if(waktu(m.dur))el('i',waktu(m.dur),th);
     const info=el('span','',b);info.className='info';
     el('span',m.cat[0].toUpperCase(),info).className='av';
-    const t=el('span','',info);el('b',m.title,t);el('small',m.cat,t);
+    const t=el('span','',info);t.className='meta-txt';el('b',m.title,t);el('small',m.cat,t);
     b.onclick=()=>{if(!memilih)return play(m);sel.has(m.id)?sel.delete(m.id):sel.add(m.id);render()};return b;
   }));
   $('msg').textContent=list.length?(shown.length||cur?'':'Tidak ada video.'):'Belum ada video. Ketuk "Orang tua" untuk menambahkan.';
@@ -88,6 +490,7 @@ async function play(m){
   const f=await req(store('file').get(m.id));
   if(url)URL.revokeObjectURL(url);
   cur=m;url=URL.createObjectURL(f);$('vid').src=url;$('ttl').textContent=m.title;
+  $('pcat').textContent=m.cat;$('pav').textContent=m.cat[0].toUpperCase();
   document.body.classList.add('watch');render();scrollTo(0,0);$('vid').play().catch(()=>{});
 }
 function close(){$('vid').pause();$('vid').removeAttribute('src');$('vid').load();document.body.classList.remove('watch');cur=null;render()}
@@ -110,7 +513,7 @@ $('ren').onclick=async()=>{
   const t=prompt('Judul:',cur.title);if(t===null)return;
   const c=prompt('Kategori:',cur.cat);if(c===null)return;
   cur.title=t.trim()||cur.title;cur.cat=c.trim()||cur.cat;
-  await save(cur);$('ttl').textContent=cur.title;render();
+  await save(cur);$('ttl').textContent=cur.title;$('pcat').textContent=cur.cat;$('pav').textContent=cur.cat[0].toUpperCase();render();
 };
 $('del').onclick=async()=>{
   if(!confirm('Hapus "'+cur.title+'" dari aplikasi?'))return;
@@ -147,4 +550,6 @@ o.onupgradeneeded=()=>{o.result.createObjectStore('meta',{keyPath:'id'});o.resul
 req(o).then(async d=>{db=d;list=await req(store('meta').getAll());render()})
   .catch(()=>$('msg').textContent='Penyimpanan tidak bisa dibuka. Jangan gunakan mode penyamaran.');
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-</script></body></html>
+</script>
+</body>
+</html>
